@@ -1,0 +1,2773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام جرد المخزن</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8" type="text/javascript"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface2: #f2f2f7;
+      --border: #d2d2d7;
+      --accent: #0071e3;
+      --accent2: #007aff;
+      --green: #34c759;
+      --red: #ff3b30;
+      --blue: #007aff;
+      --text: #1d1d1f;
+      --text-muted: #86868b;
+      --radius: 16px;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Cairo", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      direction: rtl;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* HEADER */
+    header {
+      background: #ffffff;
+      border-bottom: 2px solid #e5e5e5;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .header-title {
+      flex: 1;
+      text-align: center;
+    }
+
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      background: var(--surface2);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+    }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin: 0;
+    }
+
+    header h1 span {
+      color: var(--accent);
+    }
+
+    .header-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: none;
+    }
+
+    .btn-upload-header {
+      background: var(--green);
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(52, 199, 89, 0.2);
+    }
+
+    .btn-upload-header:hover {
+      background: #30b350;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(52, 199, 89, 0.3);
+    }
+
+    .btn-upload-header:active {
+      transform: translateY(0);
+    }
+
+    .header-status {
+      display: none;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-dot.active {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    /* MAIN */
+    main {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    /* OPERATIONS BOX */
+    .operations-box {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .op-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text);
+    }
+
+    .op-btn:hover:not(:disabled) {
+      background: var(--surface);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .op-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .op-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .op-btn.save {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+    }
+
+    .op-btn.restore {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+      border: none;
+    }
+
+    .op-btn.excel {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
+      border: none;
+    }
+
+    .op-btn.pdf {
+      background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+      color: white;
+      border: none;
+    }
+
+    /* START BUTTON - BIG CIRCULAR */
+    .start-btn-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 32px 0;
+      min-height: 200px;
+    }
+
+    .start-btn-wrapper.hidden {
+      display: none;
+    }
+
+    .upload-hint {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 20px;
+    }
+
+    .upload-hint p {
+      margin: 12px 0 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .btn-start-big {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--green) 0%, #30d158 100%);
+      border: none;
+      color: white;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(52, 199, 89, 0.3);
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-start-big:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 12px 32px rgba(52, 199, 89, 0.4);
+    }
+
+    .btn-start-big:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-start-big:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: #ccc;
+    }
+
+    .btn-start-big .icon {
+      font-size: 40px;
+    }
+
+    /* PROGRESS BAR */
+    .progress-wrap {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .progress-bar {
+      height: 12px;
+      background: var(--surface2);
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green) 0%, #30d158 100%);
+      border-radius: 20px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    /* SECTIONS - SCANNED, REMAINING, UNKNOWN */
+    .data-section {
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .data-section.hidden {
+      display: none;
+    }
+
+    .section-header {
+      background: linear-gradient(135deg, #f5f5f7 0%, #e5e5ea 100%);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-header.scanned {
+      background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+    }
+
+    .section-header.remaining {
+      background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+    }
+
+    .section-header.unknown {
+      background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .section-count {
+      background: white;
+      color: var(--text);
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .section-list {
+      max-height: 400px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .section-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .section-list::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 10px;
+    }
+
+    .list-item {
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+
+    .list-item:hover {
+      background: white;
+      border-color: var(--border);
+      transform: translateX(-2px);
+    }
+
+    .list-item-icon {
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .list-item-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .list-item-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-item-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .list-item-badge {
+      background: var(--green);
+      color: white;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .list-item-badge.deficit {
+      background: var(--red);
+    }
+
+    .list-item-badge.surplus {
+      background: var(--blue);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+
+    .empty-state-text {
+      font-size: 14px;
+    }
+
+    /* ACTION BUTTONS */
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 24px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn-start {
+      grid-column: span 2;
+      background: var(--accent);
+      color: white;
+      font-size: 18px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(0, 113, 227, 0.3);
+    }
+
+    .btn-start:hover:not(:disabled) {
+      background: #0077ed;
+      box-shadow: 0 6px 20px rgba(0, 113, 227, 0.4);
+    }
+
+    .btn-save {
+      background: var(--surface);
+      color: var(--blue);
+      border: 1px solid rgba(0, 122, 255, 0.2);
+    }
+
+    .btn-restore {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-export-excel {
+      background: #e5f6eb;
+      color: #1e873b;
+      border: 1px solid rgba(30, 135, 59, 0.2);
+    }
+
+    .btn-export-pdf {
+      background: #fdf0f0;
+      color: #d93025;
+      border: 1px solid rgba(217, 48, 37, 0.2);
+    }
+
+    .btn-finish {
+      grid-column: span 2;
+      background: #1d1d1f;
+      color: white;
+      margin-top: 8px;
+    }
+
+    .btn-finish:hover:not(:disabled) {
+      background: #000;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-icon {
+      font-size: 18px;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: saturate(200%) blur(30px);
+      -webkit-backdrop-filter: saturate(200%) blur(30px);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: 0 32px 64px rgba(0, 0, 0, 0.15);
+      animation: modalIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      overflow: hidden;
+    }
+
+    @keyframes modalIn {
+      from {
+        transform: scale(0.95) translateY(20px);
+        opacity: 0;
+      }
+
+      to {
+        transform: none;
+        opacity: 1;
+      }
+    }
+
+    .modal-header {
+      padding: 24px 32px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      background: var(--surface2);
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .modal-close:hover {
+      background: #e5e5ea;
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 0 32px 32px;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .modal-stat {
+      background: var(--surface2);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .modal-stat-num {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .modal-stat-num.green {
+      color: var(--green);
+    }
+
+    .modal-stat-num.red {
+      color: var(--red);
+    }
+
+    .modal-stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .search-wrap {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .search-input {
+      width: 100%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      padding: 18px 24px 18px 56px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 17px;
+      outline: none;
+      box-shadow: 0 8px 24px rgba(0, 113, 227, 0.1);
+      text-align: right;
+      direction: ltr;
+    }
+
+    .search-input::placeholder {
+      direction: rtl;
+      color: #a1a1a6;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 22px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* AUTOCOMPLETE */
+    .autocomplete-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      border-top: none;
+      border-radius: 0 0 16px 16px;
+      max-height: 300px;
+      overflow-y: auto;
+      z-index: 1000;
+      box-shadow: 0 8px 24px rgba(0, 113, 227, 0.15);
+    }
+
+    .autocomplete-list {
+      padding: 8px 0;
+    }
+
+    .autocomplete-item {
+      padding: 12px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+      transition: background 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .autocomplete-item:last-child {
+      border-bottom: none;
+    }
+
+    .autocomplete-item:hover,
+    .autocomplete-item.selected {
+      background: #f5f5f7;
+    }
+
+    .autocomplete-item-name {
+      font-weight: 600;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .autocomplete-item-details {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 12px;
+    }
+
+    .autocomplete-item-serial {
+      font-family: monospace;
+      background: var(--surface2);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .result-card {
+      border-radius: 16px;
+      padding: 24px;
+      animation: resultIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: none;
+    }
+
+    @keyframes resultIn {
+      from {
+        transform: scale(0.95);
+        opacity: 0;
+      }
+
+      to {
+        transform: none;
+        opacity: 1;
+      }
+    }
+
+    .result-card.show {
+      display: block;
+    }
+
+    .result-card.found {
+      background: #e5f6eb;
+    }
+
+    .result-card.not-found {
+      background: #fdf0f0;
+    }
+
+    .result-card.already {
+      background: #e8f2fc;
+    }
+
+    .result-headline {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .result-headline.found {
+      color: #1e873b;
+    }
+
+    .result-headline.not-found {
+      color: #d93025;
+    }
+
+    .result-headline.already {
+      color: #005bb5;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .result-field {
+      font-size: 14px;
+    }
+
+    .result-field label {
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .result-field span {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .result-field.full {
+      grid-column: span 2;
+    }
+
+    .counter-display {
+      background: var(--surface2);
+      border-radius: 12px;
+      padding: 16px 20px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-muted);
+      display: none;
+      margin-bottom: 16px;
+    }
+
+    .counter-display.show {
+      display: block;
+    }
+
+    .counter-display strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    /* TOAST */
+    .toast-container {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .toast {
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fff;
+      border-radius: 999px;
+      padding: 14px 24px;
+      font-size: 15px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      animation: toastIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes toastIn {
+      from {
+        transform: translateY(20px) scale(0.9);
+        opacity: 0;
+      }
+
+      to {
+        transform: none;
+        opacity: 1;
+      }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #d2d2d7;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #999999;
+    }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .ei {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    .empty-state p {
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    /* RESPONSIVE - MOBILE */
+    @media (max-width: 768px) {
+      header {
+        padding: 10px 16px;
+      }
+
+      .header-subtitle {
+        display: none;
+      }
+
+      .btn-upload-header {
+        padding: 8px 14px;
+        font-size: 13px;
+      }
+
+      main {
+        padding: 16px 12px;
+      }
+
+      .operations-box {
+        gap: 8px;
+      }
+
+      .op-btn {
+        padding: 12px 10px;
+        font-size: 13px;
+      }
+
+      .btn-start-big {
+        width: 140px;
+        height: 140px;
+        font-size: 18px;
+      }
+
+      .btn-start-big .icon {
+        font-size: 36px;
+      }
+
+      .start-btn-wrapper {
+        margin: 24px 0;
+        min-height: 180px;
+      }
+
+      .progress-wrapper {
+        padding: 16px;
+      }
+
+      .section-header {
+        padding: 14px 16px;
+      }
+
+      .section-title {
+        font-size: 15px;
+      }
+
+      .list-item {
+        padding: 12px 14px;
+      }
+
+      .list-item-name {
+        font-size: 13px;
+      }
+
+      .list-item-meta {
+        font-size: 11px;
+      }
+
+      .list-item-badge {
+        font-size: 12px;
+        padding: 3px 8px;
+      }
+
+      /* Modal responsive on mobile */
+      .modal-overlay {
+        padding: 0;
+        align-items: flex-end;
+      }
+
+      .modal {
+        border-radius: 20px 20px 0 0;
+        max-height: 95vh;
+        overflow-y: auto;
+        width: 100%;
+        max-width: 100%;
+        animation: modalSlideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      @keyframes modalSlideUp {
+        from {
+          transform: translateY(100%);
+          opacity: 0;
+        }
+
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      .modal-header {
+        padding: 16px;
+        position: sticky;
+        top: 0;
+        background: rgba(255, 255, 255, 0.97);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        z-index: 10;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .modal-body {
+        padding: 0 16px 24px;
+      }
+
+      .modal-stats {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .modal-stat {
+        padding: 12px 8px;
+      }
+
+      .modal-stat-num {
+        font-size: 22px;
+      }
+
+      .search-input {
+        padding: 14px 18px 14px 44px;
+        font-size: 15px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      header h1 {
+        font-size: 16px;
+      }
+
+      .logo-icon {
+        width: 38px;
+        height: 38px;
+        font-size: 20px;
+      }
+
+      .btn-upload-header {
+        padding: 7px 12px;
+        font-size: 12px;
+      }
+
+      .operations-box {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      .op-btn {
+        padding: 14px;
+        font-size: 14px;
+      }
+
+      .btn-start-big {
+        width: 120px;
+        height: 120px;
+        font-size: 16px;
+      }
+
+      .btn-start-big .icon {
+        font-size: 32px;
+      }
+
+      .start-btn-wrapper {
+        margin: 20px 0;
+        min-height: 160px;
+      }
+    }
+
+    /* Print Styles for PDF */
+    @media print {
+      body {
+        background: white;
+        -webkit-print-color-adjust: exact;
+      }
+
+      header,
+      .operations-box,
+      .start-btn-wrapper,
+      .progress-wrapper,
+      .toast-container,
+      .modal-overlay,
+      .data-sections {
+        display: none !important;
+      }
+
+      main {
+        padding: 0;
+        max-width: 100%;
+      }
+    }
+  </style>
+  <style id="print-styles-pdf" media="print">
+    /* PDF & Print Only */
+    body {
+      background: white !important;
+      font-family: Tahoma, Cairo, sans-serif;
+      font-size: 11px;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+
+    header,
+    .operations-box,
+    .start-btn-wrapper,
+    .progress-wrapper,
+    .toast-container,
+    .modal-overlay,
+    .data-sections {
+      display: none !important;
+    }
+
+    main {
+      padding: 0 !important;
+      max-width: 100% !important;
+    }
+
+    #printSection {
+      display: block !important;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      direction: rtl;
+    }
+
+    th,
+    td {
+      border: 1px solid #333;
+      padding: 6px 8px;
+      text-align: right;
+    }
+
+    th {
+      background-color: #1e873b !important;
+      color: white !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      font-weight: bold;
+    }
+
+    .tr-fail {
+      color: #cc0000 !important;
+      background-color: #ffebee !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .tr-success {
+      color: #008800 !important;
+      background-color: #e8f5e9 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .tr-extra {
+      color: #0000cc !important;
+      background-color: #e3f2fd !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* ضمان طباعة الألوان الخلفية */
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* منع تقسيم العناصر المهمة عبر الصفحات */
+    h1,
+    h2,
+    h3,
+    h4 {
+      page-break-after: avoid;
+    }
+
+    tr {
+      page-break-inside: avoid;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <button class="btn-upload-header" onclick="document.getElementById('fileInput').click()">
+      <span>📊</span>
+      <span>رفع ملف Excel</span>
+    </button>
+    <input type="file" accept=".xlsx,.xls" id="fileInput" onchange="loadFile(this)" onclick="this.value=null"
+      style="display: none;">
+    <div class="header-title">
+      <h1>نظام <span>جرد</span> المخزن</h1>
+    </div>
+    <div class="logo-icon">📦</div>
+  </header>
+
+  <main>
+
+    <!-- OPERATIONS BOX -->
+    <div class="operations-box">
+      <button class="op-btn save" onclick="saveInventory()" disabled id="btnSave">
+        <span>💾</span> حفظ
+      </button>
+      <button class="op-btn restore" onclick="restoreInventory()" id="btnRestore">
+        <span>📂</span> استعادة
+      </button>
+      <button class="op-btn excel" onclick="exportExcel()" id="btnExportExcel" disabled>
+        <span>📊</span> Excel مؤقت
+      </button>
+      <button class="op-btn pdf" onclick="exportPDF(false)" id="btnExportPDF" disabled>
+        <span>📄</span> PDF مؤقت
+      </button>
+    </div>
+
+    <!-- START BUTTON - BIG CIRCULAR -->
+    <div class="start-btn-wrapper" id="startBtnWrapper">
+      <div class="upload-hint" id="uploadHint">
+        <span style="font-size: 48px;">📊</span>
+        <p>ارفع ملف Excel أولاً للبدء</p>
+      </div>
+      <button class="btn-start-big" id="btnStart" onclick="openScanModal()" disabled style="display: none;">
+        <span class="icon">🔍</span>
+        <span id="btnStartLabel">ابدأ الجرد</span>
+      </button>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-label">
+        <span>تقدم الجرد</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <!-- SCANNED ITEMS SECTION -->
+    <div class="data-section hidden" id="scannedSection">
+      <div class="section-header scanned">
+        <div class="section-title">
+          <span>✅</span>
+          <span>الأصناف المجرودة</span>
+        </div>
+        <div class="section-count" id="scannedCount">0</div>
+      </div>
+      <div class="section-list" id="scannedList">
+        <div class="empty-state">
+          <div class="empty-state-icon">📦</div>
+          <div class="empty-state-text">لا توجد أصناف مجرودة بعد</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REMAINING ITEMS SECTION -->
+    <div class="data-section hidden" id="remainingSection">
+      <div class="section-header remaining">
+        <div class="section-title">
+          <span>⏳</span>
+          <span>المتبقي للإكمال</span>
+        </div>
+        <div class="section-count" id="remainingCount">0</div>
+      </div>
+      <div class="section-list" id="remainingList">
+        <div class="empty-state">
+          <div class="empty-state-icon">✨</div>
+          <div class="empty-state-text">جميع الأصناف تم جردها</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- UNKNOWN ITEMS SECTION -->
+    <div class="data-section hidden" id="unknownSection">
+      <div class="section-header unknown">
+        <div class="section-title">
+          <span>⚠️</span>
+          <span>أصناف غير مدرجة</span>
+        </div>
+        <div class="section-count" id="unknownCount">0</div>
+      </div>
+      <div class="section-list" id="unknownList">
+        <div class="empty-state">
+          <div class="empty-state-icon">✓</div>
+          <div class="empty-state-text">لا توجد أصناف غير مدرجة</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINISH BUTTON -->
+    <button class="btn btn-finish" onclick="finishInventory()" id="btnFinish" disabled
+      style="width: 100%; margin-top: 24px; display: none;">
+      <span class="btn-icon">🏁</span> إنهاء الجرد وإصدار التقرير النهائي
+    </button>
+
+    <!-- RESET BUTTON -->
+    <button class="btn btn-reset" onclick="resetInventory()" id="btnReset" disabled
+      style="width: 100%; margin-top: 12px; display: none;">
+      <span class="btn-icon">🔄</span> إعادة تعيين الكل
+    </button>
+
+    <!-- PRINT TABLE -->
+    <div id="printSection" style="display:none;"></div>
+  </main>
+
+  <!-- SCAN MODAL -->
+  <div class="modal-overlay" id="scanModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🔍 مسح السيريال</div>
+        <button class="modal-close" onclick="closeScanModal()">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <div class="modal-stats">
+          <div class="modal-stat">
+            <div class="modal-stat-num" id="mTotal">0</div>
+            <div class="modal-stat-label">الإجمالي</div>
+          </div>
+          <div class="modal-stat">
+            <div class="modal-stat-num green" id="mScanned">0</div>
+            <div class="modal-stat-label">تم جرده</div>
+          </div>
+          <div class="modal-stat">
+            <div class="modal-stat-num red" id="mRemaining">0</div>
+            <div class="modal-stat-label">متبقي</div>
+          </div>
+        </div>
+
+        <div class="search-wrap" style="display:flex; gap:10px; align-items:stretch; flex-wrap:wrap;">
+          <div style="position:relative; flex:1; min-width:150px;">
+            <span class="search-icon">📷</span>
+            <input type="text" class="search-input" id="searchInput"
+              placeholder="امسح السيريال أو اكتبه أو ابحث باسم الصنف..." onkeydown="handleKeydown(event)"
+              oninput="handleSearchInput(event)" autocomplete="off" inputmode="text">
+            <!-- Autocomplete Dropdown -->
+            <div id="autocompleteDropdown" class="autocomplete-dropdown" style="display:none;">
+              <div id="autocompleteList" class="autocomplete-list"></div>
+            </div>
+          </div>
+          <input type="number" id="qtyInput" value="1" min="1" class="search-input"
+            style="width:80px; padding:18px 10px; text-align:center; direction:ltr; flex-shrink:0;"
+            title="اكتب الكمية هنا ثم امسح الباركود">
+          <button class="btn"
+            style="background:#f2f2f7; border: 2px solid var(--accent); border-radius:16px; padding: 0 16px; font-size:20px; flex-shrink:0;"
+            onclick="toggleCamera()" title="مسح بالكاميرا">📸</button>
+          <!-- Hidden file input for camera capture fallback (non-HTTPS) -->
+          <input type="file" id="cameraFileInput" accept="image/*" capture="environment" style="display:none;"
+            onchange="scanFromFile(this)">
+        </div>
+
+        <div id="reader"
+          style="display:none; margin-bottom:16px; border-radius:16px; overflow:hidden; border:2px solid var(--accent);">
+        </div>
+        <div id="cameraControls" style="display:none; text-align:center; margin-bottom:16px;">
+          <button onclick="toggleFlashlight()" class="btn"
+            style="background:#fff; border:1px solid #ddd; padding:8px 16px; border-radius:12px; font-size:14px; margin:0 auto; display:inline-block;">💡
+            كشاف / وميض (Flash)</button>
+        </div>
+
+        <div class="counter-display" id="counterDisplay"></div>
+
+        <div class="result-card" id="resultCard">
+          <div class="result-headline" id="resultHeadline"></div>
+          <div class="result-grid" id="resultGrid"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+
+      let allData = [];
+      let scannedMap = {};
+      let notFoundList = [];
+      let searchTimer = null;
+      let html5QrcodeScanner = null;
+
+      // ========== AUDIO & CAMERA & RESET & MISSING ==========
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      function playSound(type) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        if (type === 'success') {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+          gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+          gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+      }
+
+      let currentCameraDeviceId = null;
+      let html5Qrcode = null;
+      let flashStatus = false;
+
+      function isSecureContext() {
+        return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      }
+
+      function toggleCamera() {
+        // إذا الموقع مش HTTPS، نستخدم طريقة التقاط الصورة البديلة
+        if (!isSecureContext()) {
+          document.getElementById('cameraFileInput').click();
+          return;
+        }
+
+        // الطريقة العادية — بث مباشر من الكاميرا (تحتاج HTTPS)
+        const readerDiv = document.getElementById('reader');
+        const controlsDiv = document.getElementById('cameraControls');
+        if (readerDiv.style.display === 'block') {
+          readerDiv.style.display = 'none';
+          if (controlsDiv) controlsDiv.style.display = 'none';
+          if (html5Qrcode) {
+            html5Qrcode.stop().then(() => {
+              html5Qrcode.clear();
+              html5Qrcode = null;
+            }).catch(() => { html5Qrcode = null; });
+          }
+        } else {
+          readerDiv.style.display = 'block';
+          if (controlsDiv) controlsDiv.style.display = 'block';
+          if (typeof Html5Qrcode === 'undefined') {
+            toast('❌ مكتبة الكاميرا لم يتم تحميلها بعد. تأكد من الاتصال بالإنترنت وأعد تحميل الصفحة.', 'error');
+            readerDiv.style.display = 'none';
+            if (controlsDiv) controlsDiv.style.display = 'none';
+            return;
+          }
+          html5Qrcode = new Html5Qrcode("reader");
+          Html5Qrcode.getCameras().then(devices => {
+            if (devices && devices.length) {
+              currentCameraDeviceId = devices[devices.length - 1].id;
+              html5Qrcode.start(
+                currentCameraDeviceId,
+                { fps: 10, qrbox: { width: 250, height: 150 } },
+                (decodedText, decodedResult) => {
+                  document.getElementById('searchInput').value = decodedText;
+                  toggleCamera(); // وقف الكاميرا بعد ما تلقط
+                  handleSearch(true); // ابحث فوراً
+                },
+                (error) => { /* ignore scan errors */ }
+              );
+            } else {
+              toast('❌ لم يتم العثور على كاميرا في هذا الجهاز', 'error');
+              readerDiv.style.display = 'none';
+              if (controlsDiv) controlsDiv.style.display = 'none';
+            }
+          }).catch(err => {
+            console.error('Camera error:', err);
+            toast('❌ فشل الوصول للكاميرا. تأكد من إعطاء الإذن للمتصفح.', 'error');
+            readerDiv.style.display = 'none';
+            if (controlsDiv) controlsDiv.style.display = 'none';
+          });
+        }
+      }
+
+      // === طريقة بديلة: مسح الباركود من صورة ملتقطة بالكاميرا ===
+      function scanFromFile(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+
+        if (typeof Html5Qrcode === 'undefined') {
+          toast('❌ مكتبة المسح لم يتم تحميلها بعد. تأكد من الاتصال بالإنترنت.', 'error');
+          input.value = null;
+          return;
+        }
+
+        toast('🔍 جاري تحليل الصورة...', 'info');
+
+        const scanner = new Html5Qrcode("reader");
+        scanner.scanFile(file, true)
+          .then(decodedText => {
+            document.getElementById('searchInput').value = decodedText;
+            handleSearch(true);
+            toast('✅ تم قراءة الباركود من الصورة بنجاح!', 'success');
+          })
+          .catch(err => {
+            console.error('Scan from file error:', err);
+            toast('⚠️ لم يتم العثور على باركود في الصورة. جرب تاني بصورة أوضح.', 'error');
+          })
+          .finally(() => {
+            scanner.clear();
+            input.value = null; // reset لاستخدام مرة تانية
+          });
+      }
+
+      function toggleFlashlight() {
+        if (!html5Qrcode || !currentCameraDeviceId) return;
+        flashStatus = !flashStatus;
+        html5Qrcode.applyVideoConstraints({
+          advanced: [{ torch: flashStatus }]
+        }).catch(err => {
+          toast('كشاف الهاتف غير مدعوم في هذا المتصفح أو الجهاز', 'error');
+          flashStatus = false;
+        });
+      }
+
+      function resetInventory() {
+        if (!confirm('🚨 تحذير خطير: هل أنت متأكد من مسح كافة بيانات الجرد الحالي بالكامل والبدء من الصفر؟')) return;
+        localStorage.removeItem('autosaveInventory');
+
+        // إعادة تعيين كل حاجة
+        allData = [];
+        scannedMap = {};
+        notFoundList = [];
+
+        const fileInput = document.getElementById('fileInput');
+        if (fileInput) fileInput.value = null;
+
+        // Show upload hint, hide start button
+        const uploadHint = document.getElementById('uploadHint');
+        if (uploadHint) uploadHint.style.display = 'block';
+        document.getElementById('btnStart').style.display = 'none';
+        document.getElementById('btnStart').disabled = true;
+
+        document.getElementById('btnSave').disabled = true;
+        document.getElementById('btnExportExcel').disabled = true;
+        document.getElementById('btnExportPDF').disabled = true;
+        document.getElementById('btnFinish').disabled = true;
+        document.getElementById('btnFinish').style.display = 'none';
+        document.getElementById('btnReset').disabled = true;
+        document.getElementById('btnReset').style.display = 'none';
+        document.getElementById('btnStartLabel').textContent = 'ابدأ الجرد';
+
+        // Hide all sections
+        document.getElementById('scannedSection').classList.add('hidden');
+        document.getElementById('remainingSection').classList.add('hidden');
+        document.getElementById('unknownSection').classList.add('hidden');
+        document.getElementById('progressWrap').style.display = 'none';
+
+        updateStats();
+        toast('✓ تم مسح الجرد بنجاح', 'success');
+      }
+
+      // ========== LOAD FILE ==========
+      function loadFile(input) {
+        const file = input?.files?.[0];
+        if (!file) return;
+
+        const handleLoadFailure = (message, error = null) => {
+          allData = [];
+          scannedMap = {};
+          notFoundList = [];
+
+          if (input) input.value = null;
+
+          // Show upload hint, hide start button
+          const uploadHint = document.getElementById('uploadHint');
+          if (uploadHint) uploadHint.style.display = 'block';
+          document.getElementById('btnStart').style.display = 'none';
+          document.getElementById('btnStart').disabled = true;
+
+          document.getElementById('btnSave').disabled = true;
+          document.getElementById('btnExportExcel').disabled = true;
+          document.getElementById('btnExportPDF').disabled = true;
+          document.getElementById('btnFinish').disabled = true;
+          document.getElementById('btnReset').disabled = true;
+          document.getElementById('btnStartLabel').textContent = 'ابدأ الجرد';
+
+          updateStats();
+          toast(message, 'error');
+          if (error) console.error(error);
+        };
+
+        if (typeof XLSX === 'undefined') {
+          handleLoadFailure('خطأ في تحميل مكتبة Excel. تأكد من الاتصال بالإنترنت أو جرب متصفح آخر.');
+          return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onerror = () => {
+          handleLoadFailure('خطأ في قراءة الملف. جرب ملف Excel آخر.');
+        };
+
+        reader.onload = e => {
+          try {
+            scannedMap = {};
+            notFoundList = [];
+
+            const wb = XLSX.read(e.target.result, { type: 'array' });
+            if (!wb.SheetNames.length) {
+              throw new Error('الملف لا يحتوي على بيانات أو الصفحة فارغة تماماً.');
+            }
+
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: false });
+            const normalize = value => String(value ?? '').trim();
+            const headerRowIndex = rows.findIndex((row, index) => {
+              if (index > 9) return false;
+              return row.some(cell => {
+                const normalized = normalize(cell);
+                const lowered = normalized.toLowerCase();
+                return normalized.includes('كود') ||
+                  normalized.includes('سيريال') ||
+                  normalized.includes('باركود') ||
+                  normalized.includes('نموذج') ||
+                  normalized.includes('رقم') ||
+                  normalized.includes('رقم') ||
+                  normalized.includes('اسم') ||
+                  lowered.includes('code') ||
+                  lowered.includes('serial') ||
+                  lowered.includes('stock') ||
+                  lowered.includes('model');
+              });
+            });
+
+            if (headerRowIndex === -1) {
+              throw new Error('لم نتمكن من العثور على رأس الأعمدة في الملف.');
+            }
+
+            const headers = rows[headerRowIndex].map(normalize);
+            const dataRows = rows
+              .slice(headerRowIndex + 1)
+              .filter(row => row.some(cell => normalize(cell) !== ''));
+
+            allData = dataRows.map((row, index) => {
+              const getVal = (matches, excludePatterns = []) => {
+                const loweredHeaders = headers.map(h => h.toLowerCase().trim());
+
+                // First pass: Exact match
+                for (let match of matches) {
+                  let stringMatch = String(match).toLowerCase().trim();
+                  const idx = loweredHeaders.findIndex(h => h === stringMatch);
+                  if (idx >= 0) return normalize(row[idx]);
+                }
+
+                // Second pass: Substring match (but exclude certain patterns)
+                for (let match of matches) {
+                  let stringMatch = String(match).toLowerCase().trim();
+                  const idx = loweredHeaders.findIndex(h => {
+                    if (!h.includes(stringMatch)) return false;
+                    // استبعاد الأعمدة التي تحتوي على كلمات معينة
+                    for (let exclude of excludePatterns) {
+                      if (h.includes(exclude.toLowerCase())) return false;
+                    }
+                    return true;
+                  });
+                  if (idx >= 0) return normalize(row[idx]);
+                }
+                return '';
+              };
+
+              let code = getVal(['كود الصنف', 'كود عام', 'كود', 'code']);
+              let category = getVal(['التصنيف', 'تصنيف', 'قسم', 'فئة']);
+              // البحث عن اسم الصنف مع استبعاد الأعمدة التي تحتوي على "كود" أو "تسلسل" أو "رصيد"
+              let name = getVal(['الصنف', 'اسم الصنف', 'الاسم', 'اسم', 'البيان', 'بيان', 'المنتج', 'السلعة', 'وصف'], ['كود', 'تسلسل', 'رصيد', 'موديل']);
+              let modelCode = getVal(['كود الموديل', 'موديل', 'model']);
+              let serial = getVal(['تسلسل الصنف', 'تسلسل', 'سيريال', 'باركود', 'serial']);
+              let stockText = getVal(['رصيد المخزن', 'الرصيد الحالي', 'رصيد', 'كمية', 'عدد', 'stock', 'مخزون', 'الكمية الموجودة']);
+              let stock = Number(stockText) || 1;
+
+              // إذا لم يتم العثور على اسم الصنف، نبحث عن أطول نص في الصف (غالباً يكون اسم الصنف)
+              if (!name) {
+                let longestText = '';
+                row.forEach((cell, cellIdx) => {
+                  const cellText = normalize(cell);
+                  // تجاهل الأرقام البحتة والخلايا القصيرة جداً
+                  if (cellText.length > longestText.length && !/^\d+(\.\d+)?$/.test(cellText) && cellText.length > 5) {
+                    longestText = cellText;
+                  }
+                });
+                name = longestText;
+              }
+
+              if (!serial) serial = modelCode;
+              if (!serial) serial = code;
+
+              return {
+                id: index.toString(),
+                code,
+                category,
+                name,
+                modelCode,
+                serial,
+                stock
+              };
+            }).filter(item => item.serial !== '' || item.modelCode !== '' || item.code !== '');
+
+            if (!allData.length) {
+              throw new Error('لم يتم العثور على أي بيانات صحيحة في الملف. تأكد من وجود أعمدة صحيحة ومعلومات كافية.');
+            }
+
+            // Hide upload hint, show start button
+            const uploadHint = document.getElementById('uploadHint');
+            if (uploadHint) uploadHint.style.display = 'none';
+            document.getElementById('btnStart').style.display = 'flex';
+            document.getElementById('btnStart').disabled = false;
+
+            // Enable other buttons
+            document.getElementById('btnSave').disabled = false;
+            document.getElementById('btnExportExcel').disabled = false;
+            document.getElementById('btnExportPDF').disabled = false;
+            document.getElementById('btnFinish').style.display = 'block';
+            document.getElementById('btnReset').style.display = 'block';
+            document.getElementById('btnFinish').disabled = false;
+            document.getElementById('btnReset').disabled = false;
+            document.getElementById('btnStartLabel').textContent = Object.keys(scannedMap).length > 0 ? 'استكمال' : 'ابدأ الجرد';
+
+            updateStats();
+            toast(`✓ تم تحميل ${allData.length} صنف بنجاح`, 'success');
+            autoSaveProgress();
+          } catch (error) {
+            handleLoadFailure(error.message || 'خطأ غير متوقع في العملية أعلاه.', error);
+          }
+        };
+
+        reader.readAsArrayBuffer(file);
+      }
+
+      // ========== AUTOCOMPLETE SEARCH ==========
+      let currentSelectedIndex = -1;
+
+      // Fuzzy matching search
+      function fuzzyMatch(query, text) {
+        const normalizeAr = s => s.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+        const queryLower = normalizeAr(query);
+        const textLower = normalizeAr(text);
+
+        if (textLower === queryLower) return 100; // Perfect match
+        if (textLower.includes(queryLower)) return 80; // Substring match
+
+        // Fuzzy matching: check if all characters in query appear in text in order
+        let queryIdx = 0;
+        let score = 0;
+        for (let i = 0; i < textLower.length && queryIdx < queryLower.length; i++) {
+          if (textLower[i] === queryLower[queryIdx]) {
+            score++;
+            queryIdx++;
+          }
+        }
+
+        // Return score only if all query characters were found
+        return queryIdx === queryLower.length ? score : -1;
+      }
+
+      // Handle input for autocomplete
+      function handleSearchInput(event) {
+        const val = event.target.value.trim();
+        const dropdown = document.getElementById('autocompleteDropdown');
+
+        if (!val || !allData.length) {
+          dropdown.style.display = 'none';
+          currentSelectedIndex = -1;
+          return;
+        }
+
+        updateAutocompleteSuggestions(val);
+      }
+
+      // Update autocomplete suggestions
+      function updateAutocompleteSuggestions(query) {
+        const dropdown = document.getElementById('autocompleteDropdown');
+        const list = document.getElementById('autocompleteList');
+
+        // Filter items by name, serial, code
+        const suggestions = allData
+          .map(item => {
+            const nameScore = fuzzyMatch(query, item.name);
+            const serialScore = fuzzyMatch(query, item.serial || '');
+            const codeScore = fuzzyMatch(query, item.code || '');
+
+            const maxScore = Math.max(nameScore, serialScore, codeScore);
+
+            return {
+              item,
+              score: maxScore,
+              matchType: maxScore === nameScore ? 'name' : (maxScore === serialScore ? 'serial' : 'code')
+            };
+          })
+          .filter(s => s.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 8); // Show top 8 results
+
+        if (suggestions.length === 0) {
+          list.innerHTML = '<div style="padding:12px 16px; color:var(--text-muted); text-align:center;">لا توجد نتائج</div>';
+          dropdown.style.display = 'block';
+          currentSelectedIndex = -1;
+          return;
+        }
+
+        currentSelectedIndex = -1;
+
+        list.innerHTML = suggestions.map((s, idx) => `
+    <div class="autocomplete-item" data-index="${idx}" onclick="selectAutocompleteSuggestion(${idx})">
+      <div class="autocomplete-item-name">${s.item.name}</div>
+      <div class="autocomplete-item-details">
+        <span class="autocomplete-item-serial">${s.item.serial || s.item.code}</span>
+        <span>${s.item.category || '-'}</span>
+      </div>
+    </div>
+  `).join('');
+
+        dropdown.style.display = 'block';
+
+        // Store suggestions for keyboard navigation
+        list.dataset.suggestions = JSON.stringify(suggestions.map(s => s.item.id));
+      }
+
+      // Select from autocomplete
+      function selectAutocompleteSuggestion(idx) {
+        const list = document.getElementById('autocompleteList');
+        const suggestions = JSON.parse(list.dataset.suggestions || '[]');
+
+        if (idx >= 0 && idx < suggestions.length) {
+          const selectedId = suggestions[idx];
+          const selectedItem = allData.find(d => d.id === selectedId);
+
+          if (selectedItem) {
+            document.getElementById('searchInput').value = selectedItem.serial || selectedItem.code;
+            document.getElementById('autocompleteDropdown').style.display = 'none';
+            searchSerial(selectedItem.serial || selectedItem.code);
+          }
+        }
+      }
+
+      // Hide autocomplete
+      function hideAutocomplete() {
+        document.getElementById('autocompleteDropdown').style.display = 'none';
+        currentSelectedIndex = -1;
+      }
+      function handleSearch(force = false) {
+        clearTimeout(searchTimer);
+        const val = document.getElementById('searchInput').value.trim();
+        if (!val) {
+          hideResult();
+          return;
+        }
+        if (force) {
+          searchSerial(val);
+        } else {
+          searchTimer = setTimeout(() => searchSerial(val), 300);
+        }
+      }
+
+      function handleKeydown(e) {
+        const dropdown = document.getElementById('autocompleteDropdown');
+        const list = document.getElementById('autocompleteList');
+        const suggestions = JSON.parse(list.dataset.suggestions || '[]');
+
+        if (e.key === 'ArrowDown') {
+          // Navigate down
+          e.preventDefault();
+          if (dropdown.style.display === 'none' || suggestions.length === 0) return;
+
+          currentSelectedIndex = Math.min(currentSelectedIndex + 1, suggestions.length - 1);
+          updateSelectedClass();
+        } else if (e.key === 'ArrowUp') {
+          // Navigate up
+          e.preventDefault();
+          if (dropdown.style.display === 'none' || suggestions.length === 0) return;
+
+          currentSelectedIndex = Math.max(currentSelectedIndex - 1, -1);
+          updateSelectedClass();
+        } else if (e.key === 'Enter') {
+          // Select or search
+          e.preventDefault();
+          if (dropdown.style.display !== 'none' && currentSelectedIndex >= 0) {
+            selectAutocompleteSuggestion(currentSelectedIndex);
+          } else {
+            clearTimeout(searchTimer);
+            const val = document.getElementById('searchInput').value.trim();
+            if (val) searchSerial(val);
+          }
+        } else if (e.key === 'Escape') {
+          // Close dropdown
+          hideAutocomplete();
+        }
+      }
+
+      function updateSelectedClass() {
+        const items = document.querySelectorAll('.autocomplete-item');
+        items.forEach((item, idx) => {
+          if (idx === currentSelectedIndex) {
+            item.classList.add('selected');
+            item.scrollIntoView({ block: 'nearest' });
+          } else {
+            item.classList.remove('selected');
+          }
+        });
+      }
+
+      function searchSerial(serialInput) {
+        const serialValue = String(serialInput || '').trim();
+        if (!serialValue) return;
+
+        const qtyInput = document.getElementById('qtyInput');
+        const scanCount = qtyInput ? parseInt(qtyInput.value, 10) || 1 : 1;
+        const lowVal = serialValue.toLowerCase();
+
+        let found = Object.values(scannedMap).find(item =>
+          (item.serial && item.serial.toString().toLowerCase() === lowVal) ||
+          (item.modelCode && item.modelCode.toString().toLowerCase() === lowVal) ||
+          (item.code && item.code.toString().toLowerCase() === lowVal)
+        );
+
+        if (!found) {
+          const originalItem = allData.find(item =>
+            (item.serial && item.serial.toString().toLowerCase() === lowVal) ||
+            (item.modelCode && item.modelCode.toString().toLowerCase() === lowVal) ||
+            (item.code && item.code.toString().toLowerCase() === lowVal)
+          );
+
+          if (originalItem) {
+            found = { ...originalItem, scannedQty: 0, scans: [] };
+            scannedMap[originalItem.id] = found;
+          }
+        }
+
+        if (found) {
+          playSound('success');
+          found.scannedQty += scanCount;
+          found.scans = found.scans || [];
+          found.scans.push(now());
+          toast(`✓ تم جرد ${scanCount} (الإجمالي: ${found.scannedQty})`, 'success');
+          showResult('found', found, serialValue);
+        } else {
+          playSound('error');
+          let unknownItem = notFoundList.find(item => {
+            const candidate = typeof item === 'string' ? item : item.serial;
+            return String(candidate || '').trim().toLowerCase() === lowVal;
+          });
+
+          if (!unknownItem || typeof unknownItem === 'string') {
+            notFoundList = notFoundList.filter(item => item !== serialValue);
+            unknownItem = { serial: serialValue, qty: scanCount, time: now() };
+            notFoundList.push(unknownItem);
+            toast('✗ تم إضافة سيريال جديد (غير موجود)', 'error');
+          } else {
+            unknownItem.qty += scanCount;
+            unknownItem.time = now();
+            toast('⚠ تم إضافة سيريال موجود بالفعل في قائمة المفقودين', 'error');
+          }
+          showResult('not-found', unknownItem, serialValue);
+        }
+
+        if (qtyInput) qtyInput.value = 1;
+
+        updateStats();
+        autoSaveProgress();
+      }
+
+      function showResult(type, item, serialUrl) {
+        const card = document.getElementById('resultCard');
+        const headline = document.getElementById('resultHeadline');
+        const grid = document.getElementById('resultGrid');
+        const counter = document.getElementById('counterDisplay');
+
+        card.className = 'result-card show ' + type;
+        headline.className = 'result-headline ' + type;
+
+        // بالنسبة للأصناف، هنعرض الكمية المجرودة بدلا من عدد الأصناف
+        let totalStock = allData.reduce((acc, row) => acc + row.stock, 0);
+        let totalScannedQty = Object.values(scannedMap).reduce((acc, row) => acc + row.scannedQty, 0);
+
+        if (type === 'found') {
+          headline.innerHTML = `✅ تم تسجل الجرد!`;
+          counter.className = 'counter-display show';
+          counter.innerHTML = `إجمالي القطع المجرودة: <strong>${totalScannedQty}</strong> من <strong>${totalStock}</strong>`;
+
+          // إظهار تحذير في حال كانت الكمية المجرودة أكبر من المخزن
+          let qtyNote = item.scannedQty > item.stock ? `<span style="color:var(--red); font-size:12px;">(زيادة عن المخزن)</span>` : ``;
+
+          grid.innerHTML = `
+      <div class="result-field full"><label>اسم الصنف</label><span style="color:#1e873b; font-size:18px; font-weight:700;">${item.name}</span></div>
+      <div class="result-field"><label>كود الصنف</label><span style="font-family:monospace">${item.serial}</span></div>
+      <div class="result-field"><label>كود الموديل</label><span>${item.modelCode}</span></div>
+      <div class="result-field"><label>رصيد المخزن</label><span>${item.stock}</span></div>
+      <div class="result-field"><label>الكمية المجرودة الآن</label><span style="color:var(--accent); font-size:16px;">${item.scannedQty} ${qtyNote}</span></div>
+    `;
+        } else if (type === 'not-found') {
+          headline.innerHTML = `❌ صنف غريب (خارج الملف)`;
+          counter.className = 'counter-display show';
+          counter.innerHTML = `تم مسحه <strong style="color:var(--red)">${item.qty}</strong> مرة`;
+          grid.innerHTML = `<div class="result-field full"><label>القيمة المدخلة</label><span style="font-family:monospace; font-size:14px;">${serialUrl}</span></div>`;
+        }
+
+        // تحديث الأرقام في المودال
+
+
+        // مسح حقل البحث للتجهيز للمسح الجديد
+        setTimeout(() => {
+          document.getElementById('searchInput').value = '';
+          // hideResult(); // إزالة إخفاء النتيجة ليتمكن المستخدم من رؤيتها والمسح مباشرة
+        }, 100);
+      }
+
+      function hideResult() {
+        document.getElementById('resultCard').className = 'result-card';
+        document.getElementById('counterDisplay').className = 'counter-display';
+      }
+
+      // ========== MODAL ==========
+      function openScanModal() {
+        if (!allData.length) return;
+
+        // Hide start button wrapper after first click
+        document.getElementById('startBtnWrapper').classList.add('hidden');
+
+        document.getElementById('scanModal').classList.add('open');
+
+        setTimeout(() => document.getElementById('searchInput').focus(), 100);
+      }
+
+      function closeScanModal() {
+        document.getElementById('scanModal').classList.remove('open');
+        document.getElementById('searchInput').value = '';
+        hideResult();
+        // تحديث زر البدء
+        const label = Object.keys(scannedMap).length > 0 ? 'استكمال الجرد' : 'بدء الجرد';
+        document.getElementById('btnStartLabel').textContent = label;
+      }
+
+      // ========== STATS ==========
+      function updateStats() {
+        const total = allData.reduce((acc, row) => acc + row.stock, 0);
+        const scanned = Object.values(scannedMap).reduce((acc, item) => acc + item.scannedQty, 0);
+        const remaining = total - scanned > 0 ? total - scanned : 0;
+        const pct = total ? Math.round((scanned / total) * 100) : 0;
+
+        if (total > 0) {
+          document.getElementById('progressWrap').style.display = 'block';
+        } else {
+          document.getElementById('progressWrap').style.display = 'none';
+        }
+
+        const widthPct = total > 0 ? Math.min(pct, 100) : 0;
+        document.getElementById('progressFill').style.width = widthPct + '%';
+        document.getElementById('progressPct').textContent = widthPct + '%';
+
+        // Update modal stats
+        const mTotal = document.getElementById('mTotal');
+        const mScanned = document.getElementById('mScanned');
+        const mRemaining = document.getElementById('mRemaining');
+        if (mTotal) mTotal.textContent = total;
+        if (mScanned) mScanned.textContent = scanned;
+        if (mRemaining) mRemaining.textContent = remaining;
+
+        // Update all sections
+        updateScannedSection();
+        updateRemainingSection();
+        updateUnknownSection();
+      }
+
+      // ========== LISTS ==========
+      function updateScannedSection() {
+        const section = document.getElementById('scannedSection');
+        const list = document.getElementById('scannedList');
+        const count = document.getElementById('scannedCount');
+        const items = Object.values(scannedMap);
+
+        count.textContent = items.length;
+
+        if (!items.length) {
+          section.classList.add('hidden');
+          return;
+        }
+
+        section.classList.remove('hidden');
+
+        list.innerHTML = items.slice().reverse().map(item => {
+          const diff = item.scannedQty - item.stock;
+          let badgeClass = '';
+          let badgeText = '';
+
+          if (diff > 0) {
+            badgeClass = 'surplus';
+            badgeText = `+${diff}`;
+          } else if (diff < 0) {
+            badgeClass = 'deficit';
+            badgeText = `${diff}`;
+          } else {
+            badgeClass = '';
+            badgeText = '✓';
+          }
+
+          return `
+        <div class="list-item">
+          <div class="list-item-icon">📦</div>
+          <div class="list-item-content">
+            <div class="list-item-name">${item.name}</div>
+            <div class="list-item-meta">
+              <span>رصيد: ${item.stock}</span>
+              <span>•</span>
+              <span>جُرد: ${item.scannedQty}</span>
+              <span>•</span>
+              <span>${item.serial}</span>
+            </div>
+          </div>
+          <div class="list-item-badge ${badgeClass}">${badgeText}</div>
+        </div>
+      `;
+        }).join('');
+      }
+
+      function updateRemainingSection() {
+        const section = document.getElementById('remainingSection');
+        const list = document.getElementById('remainingList');
+        const count = document.getElementById('remainingCount');
+
+        // Find items that haven't been scanned yet
+        const remaining = allData.filter(item => !scannedMap[item.id]);
+
+        count.textContent = remaining.length;
+
+        if (!remaining.length) {
+          section.classList.add('hidden');
+          return;
+        }
+
+        section.classList.remove('hidden');
+
+        list.innerHTML = remaining.slice(0, 100).map(item => `
+        <div class="list-item">
+          <div class="list-item-icon">⏳</div>
+          <div class="list-item-content">
+            <div class="list-item-name">${item.name}</div>
+            <div class="list-item-meta">
+              <span>رصيد: ${item.stock}</span>
+              <span>•</span>
+              <span>${item.serial}</span>
+            </div>
+          </div>
+          <div class="list-item-badge" style="background: #ff9800;">متبقي</div>
+        </div>
+      `).join('');
+
+        if (remaining.length > 100) {
+          list.innerHTML += `<div class="empty-state"><div class="empty-state-text">+ ${remaining.length - 100} صنف آخر</div></div>`;
+        }
+      }
+
+      function updateUnknownSection() {
+        const section = document.getElementById('unknownSection');
+        const list = document.getElementById('unknownList');
+        const count = document.getElementById('unknownCount');
+
+        count.textContent = notFoundList.length;
+
+        if (!notFoundList.length) {
+          section.classList.add('hidden');
+          return;
+        }
+
+        section.classList.remove('hidden');
+        list.innerHTML = notFoundList.slice().reverse().map(entry => {
+          const item = typeof entry === 'string'
+            ? { serial: entry, time: '-', qty: 1 }
+            : entry;
+
+          return `
+        <div class="list-item">
+          <div class="list-item-icon">⚠️</div>
+          <div class="list-item-content">
+            <div class="list-item-name">صنف غير معروف</div>
+            <div class="list-item-meta">
+              <span>${item.serial}</span>
+              <span>•</span>
+              <span>${item.time}</span>
+            </div>
+          </div>
+          <div class="list-item-badge surplus">+${item.qty}</div>
+        </div>
+      `;
+        }).join('');
+      }
+
+      function showScannedList() {
+        updateScannedSection();
+      }
+
+      function renderNotFound() {
+        updateUnknownSection();
+      }
+
+      // ========== SAVE / RESTORE ==========
+      function autoSaveProgress() {
+        if (!allData.length) return;
+        const data = {
+          savedAt: new Date().toLocaleString('ar-EG'),
+          allData,
+          scannedMap,
+          notFoundList
+        };
+        localStorage.setItem('autosaveInventory', JSON.stringify(data));
+      }
+
+      function saveInventory() {
+        if (!Object.keys(scannedMap).length && !allData.length) {
+          toast('⚠️ لا توجد بيانات للحفظ', 'error');
+          return;
+        }
+
+        const saveDate = new Date();
+        const timestamp = saveDate.toISOString().replace(/[:.]/g, '-').slice(0, -5); // format: 2026-04-07T17-17-55
+        const fileName = `inventory-backup-${timestamp}.json`;
+
+        const data = {
+          version: '1.0',
+          savedAt: saveDate.toLocaleString('ar-EG'),
+          savedAtISO: saveDate.toISOString(),
+          allDataCount: allData.length,
+          scannedCount: Object.keys(scannedMap).length,
+          notFoundCount: notFoundList.length,
+          scannedMap,
+          notFoundList,
+          allData,
+        };
+
+        // إنشاء الملف وتحميله
+        const jsonStr = JSON.stringify(data, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        toast(`💾 تم حفظ الجرد — ${Object.keys(scannedMap).length} صنف — ${fileName}`, 'success');
+      }
+
+      function restoreInventory() {
+        // إنشاء عنصر input لاختيار الملف
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+
+        input.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) {
+            toast('⚠️ لم يتم اختيار ملف', 'error');
+            return;
+          }
+
+          if (!file.name.endsWith('.json')) {
+            toast('⚠️ يجب اختيار ملف JSON', 'error');
+            return;
+          }
+
+          try {
+            const text = await file.text();
+            const data = JSON.parse(text);
+
+            // التحقق من صحة البيانات
+            if (!data.allData || !Array.isArray(data.allData)) {
+              toast('⚠️ ملف JSON غير صالح - بيانات غير صحيحة', 'error');
+              return;
+            }
+
+            // استعادة البيانات
+            allData = data.allData || [];
+            scannedMap = data.scannedMap || {};
+            notFoundList = data.notFoundList || [];
+
+            if (allData.length) {
+              // Hide upload hint, show start button
+              const uploadHint = document.getElementById('uploadHint');
+              if (uploadHint) uploadHint.style.display = 'none';
+              document.getElementById('btnStart').style.display = 'flex';
+              document.getElementById('btnStart').disabled = false;
+
+              document.getElementById('btnSave').disabled = false;
+              document.getElementById('btnExportExcel').disabled = false;
+              document.getElementById('btnExportPDF').disabled = false;
+              document.getElementById('btnFinish').style.display = 'block';
+              document.getElementById('btnFinish').disabled = false;
+              document.getElementById('btnReset').style.display = 'block';
+              document.getElementById('btnReset').disabled = false;
+              document.getElementById('btnStartLabel').textContent = Object.keys(scannedMap).length > 0 ? 'استكمال' : 'ابدأ الجرد';
+            }
+
+            updateStats();
+            toast(`📂 تم الاستعادة — ${Object.keys(scannedMap).length} صنف مجرود من ${file.name}`, 'success');
+
+          } catch (err) {
+            console.error('خطأ في قراءة الملف:', err);
+            toast('❌ خطأ في قراءة ملف JSON', 'error');
+          }
+        };
+
+        input.click();
+      }
+
+      // ========== EXPORT ==========
+      function getReportData() {
+        const resultData = [];
+
+        // كل الأصناف الموجودة في ملف الإكسيل
+        allData.forEach(item => {
+          const scannedInfo = scannedMap[item.id];
+          const scannedQty = scannedInfo ? scannedInfo.scannedQty : 0;
+          const diff = scannedQty - item.stock;
+
+          let statusLabel = 'صحيح';
+          if (diff > 0) statusLabel = 'زيادة';
+          else if (diff < 0) statusLabel = 'عجز';
+
+          resultData.push({
+            'كود الصنف': item.code,
+            'التصنيف': item.category,
+            'اسم الصنف': item.name,
+            'كود الموديل': item.modelCode,
+            'تسلسل الصنف': item.serial,
+            'رصيد المخزن': item.stock,
+            'الجرد الفعلي': scannedQty,
+            'الفرق': diff,
+            'الحالة': statusLabel,
+            'ملاحظات': diff === 0 ? 'مطابق' : (diff > 0 ? `فائض ${diff}` : `نقص ${Math.abs(diff)}`)
+          });
+        });
+
+        // اضافة السيريالات الغريبة (لم تكن في الاكسيل اصلا)
+        notFoundList.forEach(unknown => {
+          resultData.push({
+            'كود الصنف': '-',
+            'التصنيف': 'غير مصنف',
+            'اسم الصنف': 'صنف غير مدرج (زيادة غير متوقعة)',
+            'كود الموديل': '-',
+            'تسلسل الصنف': unknown.serial,
+            'رصيد المخزن': 0,
+            'الجرد الفعلي': unknown.qty,
+            'الفرق': unknown.qty,
+            'الحالة': 'زيادة غريبة',
+            'ملاحظات': 'صنف موجود فعلياً لكن غير مسجل بالنظام'
+          });
+        });
+
+        return resultData;
+      }
+
+      function getReportStatistics() {
+        const totalItems = allData.length;
+        const scannedItems = Object.keys(scannedMap).length;
+        const notScannedItems = totalItems - scannedItems;
+        const unknownItems = notFoundList.length;
+
+        let totalStockQty = 0;
+        let totalScannedQty = 0;
+        let surplusCount = 0;
+        let deficitCount = 0;
+        let matchCount = 0;
+        let surplusQty = 0;
+        let deficitQty = 0;
+
+        allData.forEach(item => {
+          totalStockQty += item.stock;
+          const scannedInfo = scannedMap[item.id];
+          const scannedQty = scannedInfo ? scannedInfo.scannedQty : 0;
+          totalScannedQty += scannedQty;
+
+          const diff = scannedQty - item.stock;
+          if (diff > 0) {
+            surplusCount++;
+            surplusQty += diff;
+          } else if (diff < 0) {
+            deficitCount++;
+            deficitQty += Math.abs(diff);
+          } else if (scannedQty > 0) {
+            matchCount++;
+          }
+        });
+
+        // إضافة كميات الأصناف الغريبة
+        notFoundList.forEach(unknown => {
+          totalScannedQty += unknown.qty;
+          surplusQty += unknown.qty;
+        });
+
+        return {
+          totalItems,
+          scannedItems,
+          notScannedItems,
+          unknownItems,
+          totalStockQty,
+          totalScannedQty,
+          surplusCount,
+          deficitCount,
+          matchCount,
+          surplusQty,
+          deficitQty,
+          accuracy: totalItems > 0 ? ((matchCount / totalItems) * 100).toFixed(1) : 0
+        };
+      }
+
+      function exportExcel() {
+        if (!allData.length && !Object.keys(scannedMap).length) return toast('لا يوجد بيانات لتصديرها', 'error');
+
+        const data = getReportData();
+        const stats = getReportStatistics();
+        const wb = XLSX.utils.book_new();
+
+        // ورقة الملخص التنفيذي
+        const summaryData = [
+          ['تقرير الجرد النهائي - الملخص التنفيذي'],
+          ['تاريخ التقرير', new Date().toLocaleString('ar-EG')],
+          [''],
+          ['مؤشرات الأداء الرئيسية (KPIs)'],
+          ['إجمالي الأصناف المسجلة', stats.totalItems],
+          ['الأصناف المجرودة فعلياً', stats.scannedItems],
+          ['الأصناف غير المجرودة', stats.notScannedItems],
+          ['أصناف غير مسجلة (وجدت فعلياً)', stats.unknownItems],
+          [''],
+          ['إحصائيات الكميات'],
+          ['إجمالي الكمية المسجلة بالنظام', stats.totalStockQty],
+          ['إجمالي الكمية المجرودة فعلياً', stats.totalScannedQty],
+          ['الفرق الكلي', stats.totalScannedQty - stats.totalStockQty],
+          [''],
+          ['تحليل النتائج'],
+          ['أصناف مطابقة (صحيحة)', stats.matchCount, `${((stats.matchCount / stats.totalItems) * 100).toFixed(1)}%`],
+          ['أصناف زيادة (فائض)', stats.surplusCount, `كمية: ${stats.surplusQty}`],
+          ['أصناف عجز (نقص)', stats.deficitCount, `كمية: ${stats.deficitQty}`],
+          [''],
+          ['معدل دقة الجرد', `${stats.accuracy}%`],
+          [''],
+          ['ملاحظات'],
+          ['- هذا التقرير يعرض النتائج النهائية لعملية الجرد'],
+          ['- الأصناف غير المجرودة تعتبر عجز تلقائياً'],
+          ['- الأصناف الغريبة هي أصناف موجودة فعلياً لكن غير مسجلة بالنظام'],
+        ];
+
+        const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+
+        // تنسيق عرض الأعمدة
+        summarySheet['!cols'] = [
+          { wch: 35 },
+          { wch: 20 },
+          { wch: 20 }
+        ];
+
+        XLSX.utils.book_append_sheet(wb, summarySheet, 'الملخص التنفيذي');
+
+        // ورقة التقرير التفصيلي
+        const detailSheet = XLSX.utils.json_to_sheet(data);
+
+        // تنسيق عرض أعمدة التقرير التفصيلي
+        detailSheet['!cols'] = [
+          { wch: 15 },  // كود الصنف
+          { wch: 15 },  // التصنيف
+          { wch: 40 },  // اسم الصنف
+          { wch: 15 },  // كود الموديل
+          { wch: 20 },  // تسلسل الصنف
+          { wch: 12 },  // رصيد المخزن
+          { wch: 12 },  // الجرد الفعلي
+          { wch: 10 },  // الفرق
+          { wch: 15 },  // الحالة
+          { wch: 35 }   // ملاحظات
+        ];
+
+        XLSX.utils.book_append_sheet(wb, detailSheet, 'التقرير التفصيلي الكامل');
+
+        // ورقة أصناف الزيادة فقط
+        const surplusData = data.filter(item => item['الحالة'] === 'زيادة' || item['الحالة'] === 'زيادة غريبة');
+        if (surplusData.length > 0) {
+          const surplusSheet = XLSX.utils.json_to_sheet(surplusData);
+          surplusSheet['!cols'] = detailSheet['!cols'];
+          XLSX.utils.book_append_sheet(wb, surplusSheet, 'أصناف الزيادة');
+        }
+
+        // ورقة أصناف العجز فقط
+        const deficitData = data.filter(item => item['الحالة'] === 'عجز');
+        if (deficitData.length > 0) {
+          const deficitSheet = XLSX.utils.json_to_sheet(deficitData);
+          deficitSheet['!cols'] = detailSheet['!cols'];
+          XLSX.utils.book_append_sheet(wb, deficitSheet, 'أصناف العجز');
+        }
+
+        // ورقة الأصناف الصحيحة فقط
+        const correctData = data.filter(item => item['الحالة'] === 'صحيح');
+        if (correctData.length > 0) {
+          const correctSheet = XLSX.utils.json_to_sheet(correctData);
+          correctSheet['!cols'] = detailSheet['!cols'];
+          XLSX.utils.book_append_sheet(wb, correctSheet, 'أصناف صحيحة');
+        }
+
+        const fileName = `تقرير_جرد_نهائي_${new Date().toLocaleDateString('ar-EG').replace(/\//g, '-')}.xlsx`;
+        XLSX.writeFile(wb, fileName);
+        toast('✅ تم تصدير التقرير الاحترافي بنجاح', 'success');
+      }
+
+      function finishInventory() {
+        if (!allData.length && !Object.keys(scannedMap).length) return toast('لا يوجد بيانات لإنهاء الجرد', 'error');
+
+        if (!confirm('هل أنت متأكد من إنهاء عملية الجرد بالكامل؟\nسيتم اعتبار أي صنف لم يتم جرده على أنه (عجز) وسيتم استخراج التقرير النهائي مسح ذاكرة الجلسة التلقائية.')) return;
+
+        toast('🏁 تم إنهاء الجرد، جاري تحضير التقرير...', 'success');
+
+        // مسح ذاكرة الحفظ التلقائي عشان نبدأ جلسة جديدة نضيفة من الصفر المرة القادمة
+        localStorage.removeItem('autosaveInventory');
+
+        // نعرض التقرير بعد جزء من الثانية
+        setTimeout(() => {
+          exportPDF(true);
+        }, 500);
+      }
+
+      function exportPDF(isFinal = false) {
+        if (!allData.length && !Object.keys(scannedMap).length) return toast('لا يوجد بيانات للطباعة', 'error');
+        const data = getReportData();
+        const stats = getReportStatistics();
+
+        let title = isFinal ? "التقرير النهائي لجرد المخزن (موثق)" : "تقرير معاينة الجرد (مؤقت)";
+        let reportDate = new Date().toLocaleString('ar-EG');
+
+        let html = `
+    <div style="text-align:center; margin-bottom: 30px; border-bottom: 3px solid #1e873b; padding-bottom: 20px;">
+      <h1 style="color: #1e873b; margin: 10px 0; font-size: 28px;">${title}</h1>
+      <p style="margin: 5px 0; color:#666; font-size: 14px;">تاريخ التقرير: ${reportDate}</p>
+      ${isFinal ? '<p style="margin: 5px 0; color:#d32f2f; font-weight: bold; font-size: 12px;">⚠️ هذا تقرير نهائي موثق - جميع الأصناف غير المجرودة تم اعتبارها عجز</p>' : ''}
+    </div>
+    
+    <div style="background: #f5f5f5; padding: 20px; margin-bottom: 25px; border-radius: 8px; border-right: 4px solid #1e873b;">
+      <h3 style="color: #1e873b; margin-top: 0; font-size: 18px;">📊 الملخص التنفيذي</h3>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 15px;">
+        <div style="background: white; padding: 12px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+          <div style="color: #666; font-size: 12px; margin-bottom: 5px;">إجمالي الأصناف</div>
+          <div style="font-size: 24px; font-weight: bold; color: #333;">${stats.totalItems}</div>
+        </div>
+        <div style="background: white; padding: 12px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+          <div style="color: #666; font-size: 12px; margin-bottom: 5px;">الأصناف المجرودة</div>
+          <div style="font-size: 24px; font-weight: bold; color: #1e873b;">${stats.scannedItems}</div>
+        </div>
+        <div style="background: white; padding: 12px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+          <div style="color: #666; font-size: 12px; margin-bottom: 5px;">أصناف صحيحة (مطابقة)</div>
+          <div style="font-size: 24px; font-weight: bold; color: #4caf50;">${stats.matchCount}</div>
+          <div style="color: #888; font-size: 11px;">${stats.accuracy}% دقة</div>
+        </div>
+        <div style="background: white; padding: 12px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+          <div style="color: #666; font-size: 12px; margin-bottom: 5px;">أصناف غير مجرودة</div>
+          <div style="font-size: 24px; font-weight: bold; color: #ff9800;">${stats.notScannedItems}</div>
+        </div>
+        <div style="background: white; padding: 12px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+          <div style="color: #666; font-size: 12px; margin-bottom: 5px;">أصناف زيادة (فائض)</div>
+          <div style="font-size: 24px; font-weight: bold; color: #2196f3;">${stats.surplusCount}</div>
+          <div style="color: #888; font-size: 11px;">كمية: +${stats.surplusQty}</div>
+        </div>
+        <div style="background: white; padding: 12px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+          <div style="color: #666; font-size: 12px; margin-bottom: 5px;">أصناف عجز (نقص)</div>
+          <div style="font-size: 24px; font-weight: bold; color: #f44336;">${stats.deficitCount}</div>
+          <div style="color: #888; font-size: 11px;">كمية: -${stats.deficitQty}</div>
+        </div>
+      </div>
+      
+      <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #ddd;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+          <span style="color: #666; font-size: 13px;">الكمية المسجلة بالنظام:</span>
+          <span style="font-weight: bold; color: #333; font-size: 14px;">${stats.totalStockQty}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+          <span style="color: #666; font-size: 13px;">الكمية المجرودة فعلياً:</span>
+          <span style="font-weight: bold; color: #333; font-size: 14px;">${stats.totalScannedQty}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid #ddd;">
+          <span style="color: #666; font-size: 13px; font-weight: bold;">الفرق الإجمالي:</span>
+          <span style="font-weight: bold; font-size: 16px; color: ${stats.totalScannedQty - stats.totalStockQty >= 0 ? '#2196f3' : '#f44336'};">
+            ${stats.totalScannedQty - stats.totalStockQty >= 0 ? '+' : ''}${stats.totalScannedQty - stats.totalStockQty}
+          </span>
+        </div>
+      </div>
+      
+      ${stats.unknownItems > 0 ? `
+      <div style="margin-top: 15px; padding: 10px; background: #fff3cd; border-right: 3px solid #ff9800; border-radius: 4px;">
+        <strong style="color: #ff6f00;">⚠️ تحذير:</strong> 
+        <span style="color: #666; font-size: 13px;">تم العثور على ${stats.unknownItems} صنف موجود فعلياً لكن غير مسجل بالنظام</span>
+      </div>
+      ` : ''}
+    </div>
+    
+    <h3 style="color: #1e873b; margin-bottom: 15px; font-size: 18px; border-bottom: 2px solid #1e873b; padding-bottom: 8px;">📋 التقرير التفصيلي الكامل</h3>
+    <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+      <thead>
+        <tr style="background: #1e873b; color: white;">
+          <th style="padding: 10px 8px; text-align: right; border: 1px solid #ddd;">كود الصنف</th>
+          <th style="padding: 10px 8px; text-align: right; border: 1px solid #ddd;">التصنيف</th>
+          <th style="padding: 10px 8px; text-align: right; border: 1px solid #ddd;">اسم الصنف</th>
+          <th style="padding: 10px 8px; text-align: right; border: 1px solid #ddd;">كود الموديل</th>
+          <th style="padding: 10px 8px; text-align: right; border: 1px solid #ddd;">تسلسل الصنف</th>
+          <th style="padding: 10px 6px; text-align: center; border: 1px solid #ddd;">رصيد المخزن</th>
+          <th style="padding: 10px 6px; text-align: center; border: 1px solid #ddd;">الجرد الفعلي</th>
+          <th style="padding: 10px 6px; text-align: center; border: 1px solid #ddd;">الفرق</th>
+          <th style="padding: 10px 8px; text-align: center; border: 1px solid #ddd;">الحالة</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+
+        data.forEach(r => {
+          let bgColor = '#fff';
+          let textColor = '#333';
+          let diff = Number(r['الفرق']);
+
+          if (diff < 0) {
+            bgColor = '#ffebee'; // عجز - أحمر فاتح
+            textColor = '#c62828';
+          } else if (diff > 0) {
+            bgColor = '#e3f2fd'; // زيادة - أزرق فاتح
+            textColor = '#1565c0';
+          } else if (r['الجرد الفعلي'] > 0) {
+            bgColor = '#e8f5e9'; // مطابق - أخضر فاتح
+            textColor = '#2e7d32';
+          } else {
+            bgColor = '#fff3e0'; // غير مجرود - برتقالي فاتح
+            textColor = '#e65100';
+          }
+
+          html += `<tr style="background: ${bgColor}; color: ${textColor};">
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${r['كود الصنف']}</td>
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${r['التصنيف']}</td>
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: right; font-weight: 600;">${r['اسم الصنف']}</td>
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${r['كود الموديل']}</td>
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: right; font-family: monospace; font-size: 10px;">${r['تسلسل الصنف']}</td>
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: center; font-weight: bold;">${r['رصيد المخزن']}</td>
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: center; font-weight: bold;">${r['الجرد الفعلي']}</td>
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: center; font-weight: bold; direction: ltr;">${diff >= 0 ? '+' : ''}${diff}</td>
+      <td style="padding: 8px; border: 1px solid #ddd; text-align: center; font-weight: bold;">${r['الحالة']}</td>
+    </tr>`;
+        });
+
+        html += `</tbody></table>
+      
+  <div style="margin-top: 30px; padding: 20px; background: #f5f5f5; border-radius: 8px; page-break-inside: avoid;">
+    <h4 style="color: #1e873b; margin-top: 0; font-size: 16px;">📝 ملاحظات ختامية</h4>
+    <ul style="color: #666; font-size: 12px; line-height: 1.8; margin: 10px 0;">
+      <li>هذا التقرير تم إنشاؤه آلياً من نظام الجرد الإلكتروني</li>
+      <li>الأصناف الصحيحة: الكمية المجرودة مطابقة تماماً للمسجل بالنظام</li>
+      <li>أصناف الزيادة (الفائض): الكمية المجرودة أكبر من المسجل بالنظام</li>
+      <li>أصناف العجز (النقص): الكمية المجرودة أقل من المسجل بالنظام</li>
+      ${isFinal ? '<li style="color: #d32f2f; font-weight: bold;">الأصناف التي لم يتم جردها اعتُبرت عجز تلقائياً في هذا التقرير النهائي</li>' : ''}
+      ${stats.unknownItems > 0 ? '<li style="color: #ff6f00; font-weight: bold;">الأصناف الغريبة: أصناف موجودة فعلياً لكن غير مسجلة بالنظام - يجب مراجعتها</li>' : ''}
+    </ul>
+    
+    <div style="margin-top: 25px; display: flex; justify-content: space-between; padding-top: 20px; border-top: 2px solid #ddd;">
+      <div style="text-align: center;">
+        <div style="border-top: 1px solid #333; padding-top: 5px; margin-top: 40px; width: 150px;">توقيع المراجع</div>
+      </div>
+      <div style="text-align: center;">
+        <div style="border-top: 1px solid #333; padding-top: 5px; margin-top: 40px; width: 150px;">توقيع مدير المخزن</div>
+      </div>
+      <div style="text-align: center;">
+        <div style="border-top: 1px solid #333; padding-top: 5px; margin-top: 40px; width: 150px;">توقيع المدير العام</div>
+      </div>
+    </div>
+  </div>`;
+
+        document.getElementById('printSection').style.display = 'block';
+        document.getElementById('printSection').innerHTML = html;
+
+        setTimeout(() => {
+          window.print();
+          toast('📄 اختر خيار "Save as PDF" للتحميل', 'info');
+          document.getElementById('printSection').style.display = 'none';
+          document.getElementById('printSection').innerHTML = '';
+        }, 100);
+      }
+
+      // ========== HELPERS ==========
+      function now() {
+        return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function toast(msg, type = 'info') {
+        const c = document.getElementById('toastContainer');
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.textContent = msg;
+        c.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+      }
+
+      // Autocomplete click outside to close
+      document.addEventListener('click', (e) => {
+        const searchInput = document.getElementById('searchInput');
+        const dropdown = document.getElementById('autocompleteDropdown');
+
+        if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+          hideAutocomplete();
+        }
+      });
+
+      // Close modal on overlay click
+      document.getElementById('scanModal').addEventListener('click', function (e) {
+        if (e.target === this) {
+          closeScanModal();
+        } else {
+          // Keep focus on search input if clicking anywhere inside the modal (except inputs/buttons)
+          const activeEl = document.activeElement;
+          if (activeEl && activeEl.tagName !== 'INPUT' && activeEl.tagName !== 'BUTTON') {
+            document.getElementById('searchInput').focus();
+          }
+        }
+      });
+
+      // Check for saved inventory on load
+      window.addEventListener('load', () => {
+        // فحص الجلسة التلقائية أولاً واستعادتها فوراً!
+        const autoSaveRaw = localStorage.getItem('autosaveInventory');
+        if (autoSaveRaw) {
+          const data = JSON.parse(autoSaveRaw);
+          if (data.allData && data.allData.length) {
+            allData = data.allData;
+            scannedMap = data.scannedMap || {};
+            notFoundList = data.notFoundList || [];
+
+            // Hide upload hint, show start button
+            const uploadHint = document.getElementById('uploadHint');
+            if (uploadHint) uploadHint.style.display = 'none';
+            document.getElementById('btnStart').style.display = 'flex';
+            document.getElementById('btnStart').disabled = false;
+
+            document.getElementById('btnSave').disabled = false;
+            document.getElementById('btnExportExcel').disabled = false;
+            document.getElementById('btnExportPDF').disabled = false;
+            document.getElementById('btnFinish').style.display = 'block';
+            document.getElementById('btnFinish').disabled = false;
+            document.getElementById('btnReset').style.display = 'block';
+            document.getElementById('btnReset').disabled = false;
+            document.getElementById('btnStartLabel').textContent = Object.keys(scannedMap).length > 0 ? 'استكمال' : 'ابدأ الجرد';
+
+            updateStats();
+            toast('✅ تم استرجاع تفاصيل جلستك فوراً لتكمل من حيث توقفت', 'success');
+          }
+        }
+      });
+    </script>
+</body>
+
+</html>
