@@ -1104,54 +1104,33 @@
     /* Print Styles for PDF */
     @media print {
       body {
-        background: white;
-        -webkit-print-color-adjust: exact;
+        background: white !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
       }
 
       header,
       .operations-box,
       .start-btn-wrapper,
-      .progress-wrapper,
+      .progress-wrap,
       .toast-container,
       .modal-overlay,
-      .data-sections {
+      .data-section,
+      .btn-finish,
+      .btn-reset {
         display: none !important;
       }
 
       main {
-        padding: 0;
-        max-width: 100%;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
       }
-    }
-  </style>
-  <style id="print-styles-pdf" media="print">
-    /* PDF & Print Only */
-    body {
-      background: white !important;
-      font-family: Tahoma, Cairo, sans-serif;
-      font-size: 11px;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-      color-adjust: exact !important;
-    }
 
-    header,
-    .operations-box,
-    .start-btn-wrapper,
-    .progress-wrapper,
-    .toast-container,
-    .modal-overlay,
-    .data-sections {
-      display: none !important;
-    }
-
-    main {
-      padding: 0 !important;
-      max-width: 100% !important;
-    }
-
-    #printSection {
-      display: block !important;
+      #printSection {
+        display: block !important;
+      }
     }
 
     table {
@@ -2435,6 +2414,10 @@
         const data = getReportData();
         const stats = getReportStatistics();
         const wb = XLSX.utils.book_new();
+        // تفعيل اتجاه اليمين لليسار
+        wb.Workbook = wb.Workbook || {};
+        wb.Workbook.Views = wb.Workbook.Views || [];
+        wb.Workbook.Views.push({ RTL: true });
 
         // ورقة الملخص التنفيذي
         const summaryData = [
